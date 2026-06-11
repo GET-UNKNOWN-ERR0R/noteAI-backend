@@ -2,11 +2,11 @@ const Note = require("../models/Note");
 
 exports.getNotes = async (req, res) => {
     const notes = await Note.find({ user: req.user.id })
+        .select("title description isPinned updatedAt createdAt")
         .sort({ isPinned: -1, updatedAt: -1 });
 
     res.json(notes);
 };
-
 
 exports.createNote = async (req, res) => {
     try {
@@ -56,8 +56,14 @@ exports.deleteNote = async (req, res) => {
 };
 
 exports.togglePin = async (req, res) => {
-    const note = await Note.findById(req.params.id);
-    note.isPinned = !note.isPinned;
-    await note.save();
-    res.json(note);
-}
+    try {
+        const note = await Note.findOne({ _id: req.params.id, user: req.user.id });
+        if (!note) return res.status(404).json({ message: "Note not found" });
+
+        note.isPinned = !note.isPinned;
+        await note.save();
+        res.json(note);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};
